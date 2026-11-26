@@ -115,7 +115,7 @@ Rollback: F12 and pick the USB stick with a known-good copy of this EFI. Nothing
 
 ## Credits
 
-acidanthera (OpenCore, Lilu and the kexts above), Dortania (the guides and the shutdown fix pattern, RehabMan's FixShutdown), VoodooI2C, Mieze, 1Revenger1, NullMoth Systems (the NVIDIA driver NvGfx forks), the Clover team (VoodooHDA), thanhnndev (itlmt7925, the first MT7925 driver for macOS), saspol ([UltraWake](https://github.com/saspol/UltraWake), the Arrow Lake GPE 0x6B/0x6E self-wake analysis we will follow when sleep is turned on), johnfanv2 and the [LenovoLegionLinux](https://github.com/johnfanv2/LenovoLegionLinux) contributors (the S2CN EC and WMI fan map).
+acidanthera (OpenCore, Lilu and the kexts above), Dortania (the guides and the shutdown fix pattern, RehabMan's FixShutdown), VoodooI2C, Mieze, 1Revenger1, NullMoth Systems (the NVIDIA driver NvGfx forks), the Clover team (VoodooHDA), thanhnndev (itlmt7925, the first MT7925 driver for macOS), saspol ([UltraWake](https://github.com/saspol/UltraWake), the Arrow Lake GPE 0x6B/0x6E self-wake analysis we will follow when sleep is turned on), johnfanv2 and the [LenovoLegionLinux](https://github.com/johnfanv2/LenovoLegionLinux) contributors (the S2CN EC and WMI fan map, and since v0.1.9 a fan-level write through WMI validated on a sibling model with BIOS S2CN26WW; not tried here), KSLengYu ([LegionECMode](https://github.com/KSLengYu/LegionECMode-kext): the `_SB.GZFD.WMAA` power-mode call on a Legion 5 Pro 2025, read as a reference).
 
 ## Licence
 

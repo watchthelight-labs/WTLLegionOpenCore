@@ -20,7 +20,7 @@ Most of the hardware needed its own driver, which is why this org exists. The co
 | Ethernet | RealtekRTL8111 | works |
 | Battery, EC | VirtualSMC + SMCBatteryManager + ECEnabler, SSDT-EC-USBX | battery shown |
 | Shut down | SSDT-FIXSHUTDOWN + `_PTS` rename | powers off (before: restarted) |
-| CPU | 24 cores, name via RestrictEvents, `ProcessorType 0x0F01` | works; [WTLLegionCpuPower](https://github.com/watchthelight-labs/WTLLegionCpuPower) lifts the hidden power limit and gives every core its own HWP range, with a thermal guard and fan control |
+| CPU | 24 cores, name via RestrictEvents, `ProcessorType 0x0F01` | works; [WTLLegionCpuPower](https://github.com/watchthelight-labs/WTLLegionCpuPower) lifts the hidden power limit and gives every core its own HWP range, with a thermal guard and fan control; the per-core part is off at boot here (`-legioncpunohwp`, see below), so the P-core frequency range stays at XCPM's default |
 | Sleep | disabled (`pmset sleep 0 hibernatemode 0 standby 0`) | not supported |
 | Webcam, SD, Thunderbolt | USB port enabled for the webcam | untested |
 
@@ -92,6 +92,7 @@ Graphics is NvGfx's installer package, not injected by OpenCore. The published `
 - `PlatformInfo`: `MacBookPro16,1`, `ProcessorType 0x0F01` (the Comet Lake spoof makes OpenCore pick a type macOS cannot name with 24 cores).
 - `boot-args`: `-v keepsyms=1 debug=0x100` (a panic stays on screen), `-vi2c-force-polling`, `revpatch=sbvmm,cpuname revcpu=1`, the NvGfx set (`nvfb=1 nvaccel=1 nvfbheads=4 -nvkmsnosmooth -nvaccelnoheadless nvrmacpibl=1 nvrmphysctl=1 nvrmnvpcf=1 nvrmtgp=1 nvfbhidpi=1 nvrmdiag=1`), the AMFI relaxations NvGfx's plugin needs (`amfi_get_out_of_my_way=0x1 amfi=0x80 ipc_control_port_options=0`), and `alcid=18` for AppleALC.
 - `boot-args` added since the first publication: `gfxrst=4` (stops WhateverGreen from copying the boot console into a new framebuffer when the panel is on the Intel GPU), `-nmintelfboff` (keeps the NVIDIA package's Intel framebuffer kext from starting at boot) and `mtkfe=native mtknativeif=1` (WTLWireless: the macOS Wi-Fi menu front end).
+- `-legioncpunohwp` keeps LegionCpuPower from writing a HWP range to every core at boot. That write runs on all cores with interrupts off, and two machines have panicked with `mp_kdp_enter() timed-out` while running it: one tester's ThinkBook on 0.4.1 (three panics), and the maintainer's Legion, where the kext is only one suspect next to the XeGfx kexts and heavy disk reads ([issue 1 of WTLLegionCpuPower](https://github.com/watchthelight-labs/WTLLegionCpuPower/issues/1)). The cause is not proven, and 0.4.2 has been booted but not yet run for hours. The power-limit part and the fan control still run; the P-core frequency range goes back to XCPM's default until the per-core part is switched on. Remove the argument only after a fixed kext is released; `sudo sysctl debug.legioncpu.hwp=1` turns the per-core part on for a test.
 
 ## BIOS
 

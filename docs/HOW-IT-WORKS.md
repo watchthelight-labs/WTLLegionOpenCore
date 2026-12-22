@@ -100,7 +100,7 @@ OpenCore injects the kexts in the order of `Kernel > Add`, and a kext has to com
 | 20 | AMFIPass | lets WindowServer load NvGfx's ad hoc signed Metal plugin |
 | 21 | AppleALC | ALC257 audio on Sequoia (`alcid=18`); it loads on Tahoe too, but Tahoe has no AppleHDA and uses VoodooHDA from `/Library/Extensions` |
 | 22 | LegionCpuProbe | read-only CPU power probe; optional |
-| 23 | LegionCpuPower | lifts the firmware's hidden CPU power limit and sets a HWP range per core; `MinKernel 25.0.0`, `MaxKernel 25.99.99` |
+| 23 | LegionCpuPower | lifts the firmware's hidden CPU power limit and sets a HWP range per core (the per-core part is off at boot, see `-legioncpunohwp` below); `MinKernel 25.0.0`, `MaxKernel 25.99.99` |
 | 24 | BlueToolFixup | lets `bluetoothd` accept a non-Apple controller |
 | 25 | LegionBtFix | patches `bluetoothd` on Tahoe; `MinKernel 25.0.0`, `MaxKernel 25.99.99`, so Sequoia never loads it |
 | 26 | WTLWirelessBt (plugin inside WTLWireless.kext) | loads the MT7925 Bluetooth firmware so `bluetoothd` finds a working controller; it links nothing from the Wi-Fi core |
@@ -115,6 +115,7 @@ The published config is the live one of 2026-11-11, so this table and the README
 ## NVRAM, security and SMBIOS
 
 - `boot-args`: `-v keepsyms=1 debug=0x100` (verbose boot, and a panic stays on screen with symbols), `-vi2c-force-polling` (VoodooGPIO has no Arrow Lake GPIO data, so the touchpad is polled instead of using its interrupt pin), `revpatch=sbvmm,cpuname revcpu=1` for RestrictEvents, the NvGfx set (`nvfb=1 nvaccel=1 nvfbheads=4 -nvkmsnosmooth -nvaccelnoheadless nvrmacpibl=1 nvrmphysctl=1 nvrmnvpcf=1 nvrmtgp=1 nvfbhidpi=1 nvrmdiag=1`, documented in NvGfx), the AMFI settings its plugin needs (`amfi_get_out_of_my_way=0x1 amfi=0x80 ipc_control_port_options=0`), and `alcid=18`.
+- `-legioncpunohwp` turns off LegionCpuPower's per-core HWP writes at boot. They run on every core with interrupts off, and two machines have panicked with `mp_kdp_enter() timed-out` while running it: a tester's ThinkBook on 0.4.1 (three panics) and the maintainer's Legion, where the kext is one suspect among several (WTLLegionCpuPower issue 1). The cause is not proven, and 0.4.2 has been booted but not yet run for hours. The power limit part and the fan control still work; the P-core frequency range goes back to XCPM's default until the per-core part is switched on. `sudo sysctl debug.legioncpu.hwp=1` turns the per-core part on at run time. Remove the argument only after a fixed kext is released.
 - `csr-active-config` is `0x0A43`: untrusted kexts, unrestricted file system, unrestricted NVRAM, unapproved kexts and unauthenticated root. NvGfx and VoodooHDA live in the system, not in OpenCore, and need the kext bits.
 - `NVRAM > Delete` lists every key that `Add` sets, so the config's values replace the stored ones at each boot. `WriteFlash false` means those values are set for the boot only and not written into the firmware's variable store.
 - `UEFI > Quirks > RequestBootVarRouting` keeps macOS's Startup Disk writes in OpenCore's own GUID, so macOS cannot rearrange the firmware boot order. `ReleaseUsbOwnership` takes the xHCI controllers from the firmware's legacy USB handling. `ResizeGpuBars -1` leaves the BAR sizes as the firmware set them.

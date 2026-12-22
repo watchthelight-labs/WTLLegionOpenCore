@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `config.plist`: boot-args gain `-legioncpunohwp`, and the LegionCpuPower comment now says what happens at boot. The comment said the per-core HWP writes were off at boot, but the kext turns them on unless this argument is set, and the released kext can panic in that pass. README and HOW-IT-WORKS say why. Not run on hardware.
+
 ## 2026-11-12
 
 - WTLWireless 0.15.0 in place of 0.14.0 (booted 2026-11-11 on the 26.7.3 developer beta, 25G416). On this laptop's MT7925 nothing changes; the release adds a switched-off MT7927 row. Same three `Kernel > Add` entries, `config.plist` untouched. `MANIFEST.txt` has the new hashes of the kext's six files.

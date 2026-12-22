@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- HOW-IT-WORKS: a "Test boots" section for `slto_us`, with what the 2 s in a rendezvous panic means and how to use the arg for one test boot. Read from the XNU source, not run on hardware.
 - HOW-IT-WORKS: what to check when a Legion has a dead keyboard in Recovery (`_UPC` returning `GUPC (Zero, 0xFF)`), marked as a lead.
 - HOW-IT-WORKS: what CpuTscSync does about `IA32_TSC_ADJUST` and the "Non-monotonic time" panic, and a note to keep it when the kext list is cut down.
 - HOW-IT-WORKS explains why `boot-args` is in `NVRAM > Delete` (OpenCore's `Add` leaves a stored value alone: `ignored, exists`). A test checks that every `Add` key is in `Delete` except the three named ones.

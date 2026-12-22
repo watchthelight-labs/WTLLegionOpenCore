@@ -49,5 +49,49 @@ class CpuPowerCheck(unittest.TestCase):
             self.assertEqual(cpupower_problems(plistlib.load(f)), [])
 
 
+OC_GUID = "7C436110-AB2A-4BBB-A880-FE41995C9F82"
+CSR_ALLOW_KERNEL_DEBUGGER = 1 << 3          # bsd/sys/csr.h
+KEEP_STORED = {"SystemAudioVolume", "prev-lang:kbd", "run-efi-updater"}     # named in HOW-IT-WORKS
+
+
+def nvram_problems(config):
+    """Add keys that Delete does not list (OpenCore's Add does not replace a stored variable, so an old
+    boot-args would win), apart from the three the docs name; and a debugger bit in csr-active-config
+    (the docs say there is none, so a panic with 'received 1 ack' says nothing about a dead core)."""
+    nv = config["NVRAM"]
+    problems = []
+    for guid, keys in nv["Add"].items():
+        for k in keys:
+            if not k.startswith("#") and k not in nv["Delete"].get(guid, []) and k not in KEEP_STORED:
+                problems.append(f"{k} is in NVRAM > Add but not in Delete: a stored value would win")
+    csr = int.from_bytes(nv["Add"][OC_GUID]["csr-active-config"], "little")
+    if csr & CSR_ALLOW_KERNEL_DEBUGGER:
+        problems.append(f"csr-active-config {csr:#x} has CSR_ALLOW_KERNEL_DEBUGGER; HOW-IT-WORKS says it has not")
+    return problems
+
+
+def nvram_config(add, delete, csr=0x0A43):
+    add = dict(add, **{"csr-active-config": csr.to_bytes(4, "little")})
+    return {"NVRAM": {"Add": {OC_GUID: add}, "Delete": {OC_GUID: delete}}}
+
+
+class NvramCheck(unittest.TestCase):
+    def test_published_config(self):
+        with open(os.path.join(ROOT, "EFI", "OC", "config.plist"), "rb") as f:
+            self.assertEqual(nvram_problems(plistlib.load(f)), [])
+
+    def test_boot_args_missing_from_delete(self):
+        c = nvram_config({"boot-args": "-v"}, ["csr-active-config"])
+        self.assertEqual(len(nvram_problems(c)), 1)
+
+    def test_kept_keys_and_comment_keys_are_fine(self):
+        c = nvram_config({"boot-args": "-v", "run-efi-updater": "No", "#INFO (x)": "y"}, ["boot-args", "csr-active-config"])
+        self.assertEqual(nvram_problems(c), [])
+
+    def test_debugger_bit_in_csr(self):
+        c = nvram_config({"boot-args": "-v"}, ["boot-args", "csr-active-config"], csr=0x0A4B)
+        self.assertEqual(len(nvram_problems(c)), 1)
+
+
 if __name__ == "__main__":
     unittest.main()

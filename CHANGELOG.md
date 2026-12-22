@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- HOW-IT-WORKS: what to check when a Legion has a dead keyboard in Recovery (`_UPC` returning `GUPC (Zero, 0xFF)`), marked as a lead.
 - HOW-IT-WORKS: what CpuTscSync does about `IA32_TSC_ADJUST` and the "Non-monotonic time" panic, and a note to keep it when the kext list is cut down.
 - HOW-IT-WORKS explains why `boot-args` is in `NVRAM > Delete` (OpenCore's `Add` leaves a stored value alone: `ignored, exists`). A test checks that every `Add` key is in `Delete` except the three named ones.
 - HOW-IT-WORKS: `csr-active-config 0x0A43` has no `CSR_ALLOW_KERNEL_DEBUGGER`, so `received 1 ack` and `NMI pending on cpus:` in a panic are no evidence of a dead core. Read from the XNU source, not run on hardware.

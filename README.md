@@ -111,9 +111,10 @@ Rollback: F12 and pick the USB stick with a known-good copy of this EFI. Nothing
 ## Scripts
 
 - `scripts/dsdt_patches.py`: the patch list with reasons, and a tester that applies the seven DSDT entries (including the `_PTS` rename) to a dumped DSDT so you can load the result in `acpiexec` before booting. Give it the folder with the dumped SSDTs as a third argument and it also checks that each of the four SSDT finds occurs exactly once in all of them. It stops on any find that does not occur exactly once.
+- `scripts/acpi_ledger.py`: reads `config.plist` and a folder of dumped firmware tables and does what OpenCore does with `ACPI > Delete` and `ACPI > Patch`, in its order. It prints one line per entry with the number of matches, like OpenCore's `replaced N of M`, and exits 1 if a find does not occur as often as `Count` says, or if the `Delete` rule misses the MADT, which would leave the firmware table in front of `APIC-legacy.aml`. Run it on fresh dumps after a BIOS update.
 - `scripts/x2apic_to_lapic.py`: builds `APIC-legacy.aml` from the firmware MADT, and prints the `TableLength` that the `ACPI > Delete` rule needs (`--config` checks it).
 - `scripts/sanitize_config.py`: what produced `EFI/OC/config.plist` from the live one. It replaces the identity in `PlatformInfo`, then searches the whole result for the real values, for UUIDs, MAC addresses and serial numbers, and writes nothing if it finds one.
-- `tests/run.sh`: host tests for the config and the three scripts (python3 only).
+- `tests/run.sh`: host tests for the config and the four scripts (python3 only).
 
 ## Credits
 

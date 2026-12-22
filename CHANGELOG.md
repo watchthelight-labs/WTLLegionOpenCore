@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `scripts/sanitize_config.py` now searches the whole plist for the real serial, MLB, UUID and ROM (as text, bytes, hex and base64), for UUIDs, MAC addresses and serial number keys, and writes nothing on a hit. Before, its check compared the placeholders with themselves and could not fail, and it only looked at `PlatformInfo > Generic`. It also replaces the identity keys in `DataHub`, `PlatformNVRAM` and `SMBIOS`. New `tests/` folder (`sh tests/run.sh`).
 - `config.plist`: boot-args gain `-legioncpunohwp`, and the LegionCpuPower comment now says what happens at boot. The comment said the per-core HWP writes were off at boot, but the kext turns them on unless this argument is set, and the released kext can panic in that pass. README and HOW-IT-WORKS say why. Not run on hardware.
 
 ## 2026-11-12

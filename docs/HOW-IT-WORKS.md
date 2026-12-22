@@ -121,7 +121,7 @@ The published config is the live one of 2026-11-11, so this table and the README
 - `UEFI > Quirks > RequestBootVarRouting` keeps macOS's Startup Disk writes in OpenCore's own GUID, so macOS cannot rearrange the firmware boot order. `ReleaseUsbOwnership` takes the xHCI controllers from the firmware's legacy USB handling. `ResizeGpuBars -1` leaves the BAR sizes as the firmware set them.
 - `Misc > Security`: `SecureBootModel Disabled` (Secure Boot is off in the BIOS; OpenCore and the drivers are unsigned), `Vault Optional`, `ScanPolicy 0x301` (file system lock on, APFS and HFS+ allowed, no device filter), `DmgLoading Signed`, `BlacklistAppleUpdate true` (with `run-efi-updater No`, macOS updates never try to flash Apple firmware).
 - `Misc > Debug`: `Target 67` writes the OpenCore log to `opencore-*.txt` on the EFI partition and shows warnings and errors on screen (`DisplayLevel` 0x80000002). The file is useful with a DEBUG build of OpenCore and harmless with a RELEASE one.
-- `PlatformInfo`: `MacBookPro16,1`, `UpdateSMBIOSMode Create`, `SpoofVendor true`. The four identity fields carry OpenCore's sample placeholders, written by `scripts/sanitize_config.py`; generate your own with GenSMBIOS before the first boot.
+- `PlatformInfo`: `MacBookPro16,1`, `UpdateSMBIOSMode Create`, `SpoofVendor true`. The four identity fields carry OpenCore's sample placeholders, written by `scripts/sanitize_config.py`, which refuses to write if the real values, a UUID or a MAC address are still anywhere in the file; generate your own with GenSMBIOS before the first boot.
 
 ## Discrete or Hybrid
 

@@ -37,7 +37,7 @@ This was the first real wall. Every early boot stopped right after `EXITBS:START
 
 ### The 11 patches
 
-All of them come from `scripts/dsdt_patches.py`, which also applies them to a dumped DSDT so the result can be loaded in `acpiexec` before a boot. The ACPICA to test against is 20160930, the version inside macOS's `AppleACPIPlatform`. Each find string occurs exactly once, so every entry has `Count 1`, and each replacement has the same length as the original.
+All of them come from `scripts/dsdt_patches.py`, which also applies the DSDT ones (with the `_PTS` rename) to a dumped DSDT so the result can be loaded in `acpiexec` before a boot, and, given a folder of dumped SSDTs, checks that each SSDT find occurs once across them. The ACPICA to test against is 20160930, the version inside macOS's `AppleACPIPlatform`. Each find string occurs exactly once, so every entry has `Count 1`, and each replacement has the same length as the original.
 
 - **Two `If (PCHA != Zero)` blocks become scopes.** The PCH PCIe root `Device (PC02)` and a root-level block with `MNVB` and `Scope (_SB.PC02)` sit inside module-level `If` statements. ACPICA 20160930 runs those only after the table has loaded, so every later `Scope (_SB.PC02...)` failed and macOS rejected the whole DSDT. The symptom was a silent hang after a `\_SB.UBTC._CRS AE_NOT_FOUND` error. The patch turns each `If` into a `Scope` of the same length, padded with `Noop`.
 - **`Scope (PC02.I2C0)` is retargeted to `PC00.LPCB`.** `I2C0` is defined in an SSDT that loads after the DSDT, so the scope did not resolve. The only thing inside it is `TCON`, which macOS does not use.

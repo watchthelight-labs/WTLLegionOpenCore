@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- HOW-IT-WORKS no longer says that the README blames `ProvideCurrentCpuInfo` for the `EXITBS:START` hang (the README stopped saying so). It now says what is known: the hang was the MADT, a boot without the quirk has not been tried here, and another Arrow Lake-H laptop needed it.
 - New `scripts/acpi_ledger.py`: applies `ACPI > Delete` and `ACPI > Patch` of a config to a folder of dumped tables in OpenCore's order and rules (filters, `Limit`, `Skip`, masks, `Count`, patches that see earlier patches) and prints the match count of every entry. It exits 1 when a find does not occur as often as `Count` says, or when the `Delete` rule would not drop the firmware MADT, which would leave it in front of `APIC-legacy.aml`. Tests build the tables themselves, good and drifted ones. Run it after a BIOS update.
 - `tests/test_x2apic_to_lapic.py` also covers MADTs with disabled entries that carry the ID `0xFFFFFFFF` (the script already leaves them out) and the shape of the shipped 856-byte table.
 - Docs and comments corrected: README no longer says the `EXITBS:START` hang was a missing `ProvideCurrentCpuInfo` or `ForceExitBootServices` (it was the MADT, as HOW-IT-WORKS says); HOW-IT-WORKS names the three NVRAM keys that `Delete` does not list, the stick's one difference, and the two unpublished tools; the `.dsl` headers carry this repo's paths.

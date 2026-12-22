@@ -1,5 +1,5 @@
 /*
- * <wtl> project: legion-hackintosh | file: native/acpi/SSDT-FIXSHUTDOWN.dsl | author: watchthelight </wtl>
+ * <wtl> project: legion-5-15iax10-opencore | file: ACPI/SSDT-FIXSHUTDOWN.dsl | author: watchthelight </wtl>
  * Legion 5 15IAX10: Apple menu Shut Down comes back as a restart (N-90 -> N-91, 2026-10-16 20:30).
  * Known Hackintosh cause on Intel laptops: an xHCI controller keeps PME_En set when the platform enters
  * S5, signals PME and the PCH powers the machine straight back on. macOS does not clear it, Windows and
@@ -8,7 +8,7 @@
  * PMEE = PCI PMCSR bit 8 (config 0x75 bit 0), defined in the DSDT (PC02.XHCI) and in SSDT TcssSsdt (TXHC).
  *
  * Needs the OpenCore ACPI > Patch rename of the DSDT Method (_PTS, 1) to ZPTS
- * (scripts/acpi/dsdt_patches.py FIXSHUTDOWN_PATCHES). The firmware _PTS still runs first, unchanged.
+ * (scripts/dsdt_patches.py FIXSHUTDOWN_PATCHES). The firmware _PTS still runs first, unchanged.
  * Darwin only and S5 only: other OSes and the (unused) S3/S4 paths see the original behaviour.
  * Rollback: disable this table and the ZPTS patch in config.plist (both are needed together; the
  * rename alone leaves the OS without a _PTS, the table alone fails to load on the missing ZPTS).

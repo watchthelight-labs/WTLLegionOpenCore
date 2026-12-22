@@ -1,5 +1,5 @@
 /*
- * <wtl> project: legion-hackintosh | file: native/acpi/SSDT-EC-USBX-LAPTOP.dsl | author: watchthelight </wtl>
+ * <wtl> project: legion-5-15iax10-opencore | file: ACPI/SSDT-EC-USBX-LAPTOP.dsl | author: watchthelight </wtl>
  * Legion 5 15IAX10: fake "EC" device for macOS (the real controller is \_SB.PC00.LPCB.EC0
  * and stays untouched, as Dortania advises for laptops) plus USBX USB power properties.
  * Based on OpenCorePkg Docs/AcpiSamples/Source/SSDT-EC-USBX.dsl.

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `scripts/x2apic_to_lapic.py` stops with a message on a UID of 0xFF, an entry of length 0 or too short, an entry past the end, or a header length that is not the file size. Before, a zero-length entry looped forever and a short file raised IndexError. It reports the disabled entries it leaves out and the `TableLength` for `ACPI > Delete`; `--config` warns when the rule's `TableLength` or `OemTableId` would miss the firmware table after a BIOS update. A dump padded past the header length is refused; cut the padding off first. The output for the shipped MADT is unchanged. The docs say to update the rule.
 - `scripts/sanitize_config.py` now searches the whole plist for the real serial, MLB, UUID and ROM (as text, bytes, hex and base64), for UUIDs, MAC addresses and serial number keys, and writes nothing on a hit. Before, its check compared the placeholders with themselves and could not fail, and it only looked at `PlatformInfo > Generic`. It also replaces the identity keys in `DataHub`, `PlatformNVRAM` and `SMBIOS`. New `tests/` folder (`sh tests/run.sh`).
 - `config.plist`: boot-args gain `-legioncpunohwp`, and the LegionCpuPower comment now says what happens at boot. The comment said the per-core HWP writes were off at boot, but the kext turns them on unless this argument is set, and the released kext can panic in that pass. README and HOW-IT-WORKS say why. Not run on hardware.
 

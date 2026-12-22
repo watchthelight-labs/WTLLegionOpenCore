@@ -111,7 +111,7 @@ Rollback: F12 and pick the USB stick with a known-good copy of this EFI. Nothing
 ## Scripts
 
 - `scripts/dsdt_patches.py`: the patch list with reasons, and a tester that applies them to a dumped DSDT so you can load the result in `acpiexec` before booting.
-- `scripts/x2apic_to_lapic.py`: builds `APIC-legacy.aml` from the firmware MADT.
+- `scripts/x2apic_to_lapic.py`: builds `APIC-legacy.aml` from the firmware MADT, and prints the `TableLength` that the `ACPI > Delete` rule needs (`--config` checks it).
 - `scripts/sanitize_config.py`: what produced `EFI/OC/config.plist` from the live one. It replaces the identity in `PlatformInfo`, then searches the whole result for the real values, for UUIDs, MAC addresses and serial numbers, and writes nothing if it finds one.
 - `tests/run.sh`: host tests for the config and the three scripts (python3 only).
 

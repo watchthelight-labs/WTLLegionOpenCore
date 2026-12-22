@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- HOW-IT-WORKS explains why `boot-args` is in `NVRAM > Delete` (OpenCore's `Add` leaves a stored value alone: `ignored, exists`). A test checks that every `Add` key is in `Delete` except the three named ones.
 - HOW-IT-WORKS: `csr-active-config 0x0A43` has no `CSR_ALLOW_KERNEL_DEBUGGER`, so `received 1 ack` and `NMI pending on cpus:` in a panic are no evidence of a dead core. Read from the XNU source, not run on hardware.
 - HOW-IT-WORKS no longer says that the README blames `ProvideCurrentCpuInfo` for the `EXITBS:START` hang (the README stopped saying so). It now says what is known: the hang was the MADT, a boot without the quirk has not been tried here, and another Arrow Lake-H laptop needed it.
 - New `scripts/acpi_ledger.py`: applies `ACPI > Delete` and `ACPI > Patch` of a config to a folder of dumped tables in OpenCore's order and rules (filters, `Limit`, `Skip`, masks, `Count`, patches that see earlier patches) and prints the match count of every entry. It exits 1 when a find does not occur as often as `Count` says, or when the `Delete` rule would not drop the firmware MADT, which would leave it in front of `APIC-legacy.aml`. Tests build the tables themselves, good and drifted ones. Run it after a BIOS update.

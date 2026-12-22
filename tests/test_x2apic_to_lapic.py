@@ -20,6 +20,10 @@ def ioapic():
     return struct.pack("<BBBBII", 1, 12, 1, 0, 0xFEC00000, 0)
 
 
+def iso(source, gsi):
+    return struct.pack("<BBBBIH", 2, 10, 0, source, gsi, 0)
+
+
 def x2nmi(uid=0xFFFFFFFF, lint=1):
     return struct.pack("<BBHIBBBB", 10, 12, 5, uid, lint, 0, 0, 0)
 
@@ -76,6 +80,34 @@ class Good(unittest.TestCase):
         out, _ = x.convert(madt([x2apic(0xFE, 0xFE)]))
         self.assertEqual(out[44:48], bytes([0, 8, 0xFE, 0xFE]))
 
+    def test_disabled_placeholders_with_id_ffffffff(self):
+        # Shape of a Lenovo HX table: 20 real CPUs, then 28 disabled entries with ID 0xFFFFFFFF
+        # (UID 20 to 47). They must be left out, and must not stop the conversion.
+        entries = [x2apic(u, u * 2) for u in range(20)] + [x2apic(u, 0xFFFFFFFF, enabled=False) for u in range(20, 48)]
+        out, notes = x.convert(madt(entries + [ioapic()]))
+        self.assertEqual(sum(out) & 0xFF, 0)
+        self.assertEqual(len(out), 44 + 20 * 8 + 12)
+        self.assertEqual(out[44 + 19 * 8:44 + 20 * 8], struct.pack("<BBBBI", 0, 8, 19, 38, 1))
+        self.assertEqual(out[44 + 20 * 8:44 + 20 * 8 + 2], bytes([1, 12]))
+        self.assertTrue(any("28 disabled" in n for n in notes), notes)
+        self.assertTrue(any("20 enabled" in n for n in notes), notes)
+
+    def test_disabled_placeholder_with_uid_ffffffff(self):
+        out, _ = x.convert(madt([x2apic(0, 0), x2apic(0xFFFFFFFF, 0xFFFFFFFF, enabled=False)]))
+        self.assertEqual(len(out), 44 + 8)
+
+    def test_shape_of_the_856_byte_table(self):
+        # 48 x2APIC entries (24 enabled), IOAPIC, two overrides and the NMI: 856 bytes, the length of the
+        # firmware table the shipped ACPI > Delete rule names. Built here, not taken from the firmware.
+        entries = ([x2apic(u, u * 4) for u in range(24)] +
+                   [x2apic(u, 0xFFFFFFFF, enabled=False) for u in range(24, 48)] +
+                   [ioapic(), iso(0, 2), iso(9, 9), x2nmi()])
+        t = madt(entries)
+        self.assertEqual(len(t), 856)
+        out, notes = x.convert(t)
+        self.assertEqual(len(out), 44 + 24 * 8 + 12 + 20 + 6)
+        self.assertTrue(any("TableLength 856" in n for n in notes), notes)
+
     def test_reports_delete_rule(self):
         t = madt(GOOD)
         _, notes = x.convert(t)
@@ -106,6 +138,9 @@ class Bad(unittest.TestCase):
 
     def test_apic_id_ff_is_refused(self):
         self.assertEqual(convert_with_timeout(madt([x2apic(1, 0xFF)]))[0], "exit")
+
+    def test_enabled_entry_with_id_ffffffff_is_refused(self):
+        self.assertEqual(convert_with_timeout(madt([x2apic(0, 0), x2apic(1, 0xFFFFFFFF)]))[0], "exit")
 
     def test_zero_length_entry_stops(self):
         bad = bytes([1, 0]) + b"\0" * 10

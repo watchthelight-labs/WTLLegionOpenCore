@@ -1,6 +1,6 @@
 /*
  * <wtl> project: legion-5-15iax10-opencore | file: ACPI/SSDT-FIXSHUTDOWN.dsl | author: watchthelight </wtl>
- * Legion 5 15IAX10: Apple menu Shut Down comes back as a restart (N-90 -> N-91, 2026-10-16 20:30).
+ * Legion 5 15IAX10: Apple menu Shut Down came back as a restart (2026-10-16).
  * Known Hackintosh cause on Intel laptops: an xHCI controller keeps PME_En set when the platform enters
  * S5, signals PME and the PCH powers the machine straight back on. macOS does not clear it, Windows and
  * Linux do. Fix from Dortania OpenCore-Post-Install usb/misc/shutdown.md (RehabMan FixShutdown-USB-SSDT),

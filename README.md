@@ -45,7 +45,7 @@ The `.dsl` sources are in `ACPI/`. The 11 `ACPI > Patch` entries come from `scri
 
 ### Kexts (`Kernel > Add`, in load order)
 
-Binaries are not in this repository. Get each from its release page; the versions are the ones running here.
+Binaries are not in this repository. Get each from its release page. The versions are the ones of 2026-11-12, the day of the hashes in `MANIFEST.txt`. Two newer ones have booted here since, on 2026-11-26: WTLWireless 0.15.5 and LegionCpuPower 0.4.2.
 
 | Kext | Version | From |
 |---|---|---|
@@ -92,7 +92,7 @@ Graphics is NvGfx's installer package, not injected by OpenCore. The published `
 - `PlatformInfo`: `MacBookPro16,1`, `ProcessorType 0x0F01` (the Comet Lake spoof makes OpenCore pick a type macOS cannot name with 24 cores).
 - `boot-args`: `-v keepsyms=1 debug=0x100` (a panic stays on screen), `-vi2c-force-polling`, `revpatch=sbvmm,cpuname revcpu=1`, the NvGfx set (`nvfb=1 nvaccel=1 nvfbheads=4 -nvkmsnosmooth -nvaccelnoheadless nvrmacpibl=1 nvrmphysctl=1 nvrmnvpcf=1 nvrmtgp=1 nvfbhidpi=1 nvrmdiag=1`), the AMFI relaxations NvGfx's plugin needs (`amfi_get_out_of_my_way=0x1 amfi=0x80 ipc_control_port_options=0`), and `alcid=18` for AppleALC.
 - `boot-args` added since the first publication: `gfxrst=4` (stops WhateverGreen from copying the boot console into a new framebuffer when the panel is on the Intel GPU), `-nmintelfboff` (keeps the NVIDIA package's Intel framebuffer kext from starting at boot) and `mtkfe=native mtknativeif=1` (WTLWireless: the macOS Wi-Fi menu front end).
-- `-legioncpunohwp` keeps LegionCpuPower from writing a HWP range to every core at boot. That write runs on all cores with interrupts off, and two machines have panicked with `mp_kdp_enter() timed-out` while running it: one tester's ThinkBook on 0.4.1 (three panics), and the maintainer's Legion, where the kext is only one suspect next to the XeGfx kexts and heavy disk reads ([issue 1 of WTLLegionCpuPower](https://github.com/watchthelight-labs/WTLLegionCpuPower/issues/1)). The cause is not proven, and 0.4.2 has been booted but not yet run for hours. The power-limit part and the fan control still run; the P-core frequency range goes back to XCPM's default until the per-core part is switched on. Remove the argument only after a fixed kext is released; `sudo sysctl debug.legioncpu.hwp=1` turns the per-core part on for a test.
+- `-legioncpunohwp` keeps LegionCpuPower from writing a HWP range to every core at boot. That write runs on all cores with interrupts off, and three machines have panicked with a core that did not answer such a call: a tester's ThinkBook on 0.4.1 (three `mp_kdp_enter() timed-out` panics, [issue 1 of WTLLegionCpuPower](https://github.com/watchthelight-labs/WTLLegionCpuPower/issues/1)), a Legion Pro 5 16IAX10 on 0.4.2 after two hours idle ([pull request 3](https://github.com/watchthelight-labs/WTLLegionCpuPower/pull/3)), and the maintainer's Legion, where the kext is only one suspect next to the XeGfx kexts and heavy disk reads. What stalls the core is not known. The power-limit part and the fan control still run; the P-core frequency range goes back to XCPM's default until the per-core part is switched on. Remove the argument only after a fixed kext is released; `sudo sysctl debug.legioncpu.hwp=1` turns the per-core part on for a test.
 
 ## BIOS
 

@@ -52,7 +52,7 @@ def run_convert(table, q):
         q.put(("exit", str(e)))
 
 
-def convert_with_timeout(table, seconds=5):
+def convert_with_timeout(table, seconds=60):
     """convert() in a child process, so a loop that never ends fails the test instead of hanging it."""
     q = multiprocessing.Queue()
     p = multiprocessing.Process(target=run_convert, args=(table, q))

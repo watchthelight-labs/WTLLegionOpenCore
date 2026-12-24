@@ -18,11 +18,11 @@ Most of the hardware needed its own driver, which is why this org exists. The co
 | Touchpad | VoodooI2C + VoodooI2CHID + [WTLI2CArrowLake](https://github.com/watchthelight-labs/WTLI2CArrowLake) | works, polled (`-vi2c-force-polling`) |
 | Keyboard | the ITE 8258 USB controller with [WTLLegionITEKbdFix](https://github.com/watchthelight-labs/WTLLegionITEKbdFix); VoodooPS2 for the PS/2 device the DSDT declares | types; no backlight control; the arrow keys and F-key dome on my unit are hardware faults |
 | Ethernet | RealtekRTL8111 | works |
-| Battery, EC | VirtualSMC + SMCBatteryManager + ECEnabler, SSDT-EC-USBX | battery shown |
+| Battery, EC | VirtualSMC + SMCBatteryManager + ECEnabler, SSDT-EC-USBX | battery shown; the adapter power, charging voltage and temperature look like placeholders ([issue 1](https://github.com/watchthelight-labs/WTLLegionOpenCore/issues/1)) |
 | Shut down | SSDT-FIXSHUTDOWN + `_PTS` rename | powers off (before: restarted) |
 | CPU | 24 cores, name via RestrictEvents, `ProcessorType 0x0F01` | works; [WTLLegionCpuPower](https://github.com/watchthelight-labs/WTLLegionCpuPower) lifts the hidden power limit and gives every core its own HWP range, with a thermal guard and fan control; the per-core part is off at boot here (`-legioncpunohwp`, see below), so the P-core frequency range stays at XCPM's default |
 | Sleep | disabled (`pmset sleep 0 hibernatemode 0 standby 0`) | not supported |
-| Webcam, SD, Thunderbolt | USB port enabled for the webcam | untested |
+| Webcam, SD, Thunderbolt | USB port enabled for the webcam | untested; macOS lists no Thunderbolt hardware ([issue 2](https://github.com/watchthelight-labs/WTLLegionOpenCore/issues/2)) |
 
 Windows stays on its own ESP and is started with F12 and Windows Boot Manager, never from the OpenCore picker (the Mac SMBIOS would leak into it).
 

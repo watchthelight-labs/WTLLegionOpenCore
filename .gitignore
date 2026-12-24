@@ -1,3 +1,4 @@
 .export-staging/
 .DS_Store
 opencore-*.txt
+__pycache__/

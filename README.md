@@ -18,11 +18,11 @@ Most of the hardware needed its own driver, which is why this org exists. The co
 | Touchpad | VoodooI2C + VoodooI2CHID + [WTLI2CArrowLake](https://github.com/watchthelight-labs/WTLI2CArrowLake) | works, polled (`-vi2c-force-polling`) |
 | Keyboard | the ITE 8258 USB controller with [WTLLegionITEKbdFix](https://github.com/watchthelight-labs/WTLLegionITEKbdFix); VoodooPS2 for the PS/2 device the DSDT declares | types; no backlight control; the arrow keys and F-key dome on my unit are hardware faults |
 | Ethernet | RealtekRTL8111 | works |
-| Battery, EC | VirtualSMC + SMCBatteryManager + ECEnabler, SSDT-EC-USBX | battery shown |
+| Battery, EC | VirtualSMC + SMCBatteryManager + ECEnabler, SSDT-EC-USBX | battery shown; the adapter power, charging voltage and temperature look like placeholders ([issue 1](https://github.com/watchthelight-labs/WTLLegionOpenCore/issues/1)) |
 | Shut down | SSDT-FIXSHUTDOWN + `_PTS` rename | powers off (before: restarted) |
-| CPU | 24 cores, name via RestrictEvents, `ProcessorType 0x0F01` | works; [WTLLegionCpuPower](https://github.com/watchthelight-labs/WTLLegionCpuPower) lifts the hidden power limit and gives every core its own HWP range, with a thermal guard and fan control |
+| CPU | 24 cores, name via RestrictEvents, `ProcessorType 0x0F01` | works; [WTLLegionCpuPower](https://github.com/watchthelight-labs/WTLLegionCpuPower) lifts the hidden power limit and gives every core its own HWP range, with a thermal guard and fan control; the per-core part is off at boot here (`-legioncpunohwp`, see below), so the P-core frequency range stays at XCPM's default |
 | Sleep | disabled (`pmset sleep 0 hibernatemode 0 standby 0`) | not supported |
-| Webcam, SD, Thunderbolt | USB port enabled for the webcam | untested |
+| Webcam, SD, Thunderbolt | USB port enabled for the webcam | untested; macOS lists no Thunderbolt hardware ([issue 2](https://github.com/watchthelight-labs/WTLLegionOpenCore/issues/2)) |
 
 Windows stays on its own ESP and is started with F12 and Windows Boot Manager, never from the OpenCore picker (the Mac SMBIOS would leak into it).
 
@@ -45,7 +45,7 @@ The `.dsl` sources are in `ACPI/`. The 11 `ACPI > Patch` entries come from `scri
 
 ### Kexts (`Kernel > Add`, in load order)
 
-Binaries are not in this repository. Get each from its release page; the versions are the ones running here.
+Binaries are not in this repository. Get each from its release page. The versions are the ones of 2026-11-12, the day of the hashes in `MANIFEST.txt`. Two newer ones have booted here since, on 2026-11-26: WTLWireless 0.15.5 and LegionCpuPower 0.4.2.
 
 | Kext | Version | From |
 |---|---|---|
@@ -83,8 +83,8 @@ Graphics is NvGfx's installer package, not injected by OpenCore. The published `
 ### Settings worth knowing
 
 - `Kernel > Emulate`: `Cpuid1Data` spoofs a Comet Lake CPU (family 6 model 0xA5); XNU rejects the real family 6 model 0xC6.
-- `Kernel > Quirks`: `ProvideCurrentCpuInfo` (hybrid CPUs need it; without it the boot hangs at `EXITBS:START`), `DisableIoMapper` and `DisableIoMapperMapping` (with AppleVTD on, the NVIDIA driver reads IOMMU addresses from the BARs and refuses the card), `AppleXcpmCfgLock`, `DisableLinkeditJettison`, `PanicNoKextDump`, `PowerTimeoutKernelPanic`, `SetApfsTrimTimeout 0` (skips the TRIM of all free space that APFS runs at every mount; after a resize it took about 20 s of each boot).
-- `Booter > Quirks`: `ForceExitBootServices` (a real hang at ExitBootServices without it), `ResizeAppleGpuBars 0` (the RTX 5070 boots with an 8 GB BAR1; NvGfx resizes it back up itself), `SetupVirtualMap` off, `DevirtualiseMmio` off, the usual rest on.
+- `Kernel > Quirks`: `ProvideCurrentCpuInfo` (hybrid CPUs need it; OpenCore's documentation requires it for Alder Lake and newer. The `EXITBS:START` hang of the early boots was the MADT, not a missing quirk), `DisableIoMapper` and `DisableIoMapperMapping` (with AppleVTD on, the NVIDIA driver reads IOMMU addresses from the BARs and refuses the card), `AppleXcpmCfgLock`, `DisableLinkeditJettison`, `PanicNoKextDump`, `PowerTimeoutKernelPanic`, `SetApfsTrimTimeout 0` (skips the TRIM of all free space that APFS runs at every mount; after a resize it took about 20 s of each boot).
+- `Booter > Quirks`: `ForceExitBootServices` (a precaution: it retries ExitBootServices with a fresh memory map; the hang it was added for was the MADT), `ResizeAppleGpuBars 0` (the RTX 5070 boots with an 8 GB BAR1; NvGfx resizes it back up itself), `SetupVirtualMap` off, `DevirtualiseMmio` off, the usual rest on.
 - `UEFI > Quirks`: `ReleaseUsbOwnership`, `RequestBootVarRouting`, `ResizeGpuBars -1`.
 - `Misc > Boot`: the graphical picker (`ShowPicker true`, `PickerMode External` with OpenCanopy and the GoldenGate icons, `Timeout 2`, `UEFI > Output > UIScale 2` for the 2560x1600 panel), `LauncherOption Full` so OpenCore stays first in the firmware boot order. Until 2026-10-23 there was no picker (`ShowPicker false`, `Timeout 0`).
 - `Misc > Security`: `SecureBootModel Disabled`, `Vault Optional`, `ScanPolicy 0x301` (only APFS and HFS+ volumes are scanned, so the Windows ESP is never a picker entry).
@@ -92,6 +92,7 @@ Graphics is NvGfx's installer package, not injected by OpenCore. The published `
 - `PlatformInfo`: `MacBookPro16,1`, `ProcessorType 0x0F01` (the Comet Lake spoof makes OpenCore pick a type macOS cannot name with 24 cores).
 - `boot-args`: `-v keepsyms=1 debug=0x100` (a panic stays on screen), `-vi2c-force-polling`, `revpatch=sbvmm,cpuname revcpu=1`, the NvGfx set (`nvfb=1 nvaccel=1 nvfbheads=4 -nvkmsnosmooth -nvaccelnoheadless nvrmacpibl=1 nvrmphysctl=1 nvrmnvpcf=1 nvrmtgp=1 nvfbhidpi=1 nvrmdiag=1`), the AMFI relaxations NvGfx's plugin needs (`amfi_get_out_of_my_way=0x1 amfi=0x80 ipc_control_port_options=0`), and `alcid=18` for AppleALC.
 - `boot-args` added since the first publication: `gfxrst=4` (stops WhateverGreen from copying the boot console into a new framebuffer when the panel is on the Intel GPU), `-nmintelfboff` (keeps the NVIDIA package's Intel framebuffer kext from starting at boot) and `mtkfe=native mtknativeif=1` (WTLWireless: the macOS Wi-Fi menu front end).
+- `-legioncpunohwp` keeps LegionCpuPower from writing a HWP range to every core at boot. That write runs on all cores with interrupts off, and three machines have panicked with a core that did not answer such a call: a tester's ThinkBook on 0.4.1 (three `mp_kdp_enter() timed-out` panics, [issue 1 of WTLLegionCpuPower](https://github.com/watchthelight-labs/WTLLegionCpuPower/issues/1)), a Legion Pro 5 16IAX10 on 0.4.2 after two hours idle ([pull request 3](https://github.com/watchthelight-labs/WTLLegionCpuPower/pull/3)), and the maintainer's Legion, where the kext is only one suspect next to the XeGfx kexts and heavy disk reads. What stalls the core is not known. The power-limit part and the fan control still run; the P-core frequency range goes back to XCPM's default until the per-core part is switched on. Remove the argument only after a fixed kext is released; `sudo sysctl debug.legioncpu.hwp=1` turns the per-core part on for a test.
 
 ## BIOS
 
@@ -109,9 +110,11 @@ Rollback: F12 and pick the USB stick with a known-good copy of this EFI. Nothing
 
 ## Scripts
 
-- `scripts/dsdt_patches.py`: the patch list with reasons, and a tester that applies them to a dumped DSDT so you can load the result in `acpiexec` before booting.
-- `scripts/x2apic_to_lapic.py`: builds `APIC-legacy.aml` from the firmware MADT.
-- `scripts/sanitize_config.py`: what produced `EFI/OC/config.plist` from the live one.
+- `scripts/dsdt_patches.py`: the patch list with reasons, and a tester that applies the seven DSDT entries (including the `_PTS` rename) to a dumped DSDT so you can load the result in `acpiexec` before booting. Give it the folder with the dumped SSDTs as a third argument and it also checks that each of the four SSDT finds occurs exactly once in all of them. It stops on any find that does not occur exactly once.
+- `scripts/acpi_ledger.py`: reads `config.plist` and a folder of dumped firmware tables and does what OpenCore does with `ACPI > Delete` and `ACPI > Patch`, in its order. It prints one line per entry with the number of matches, like OpenCore's `replaced N of M`, and exits 1 if a find does not occur as often as `Count` says, or if the `Delete` rule misses the MADT, which would leave the firmware table in front of `APIC-legacy.aml`. Run it on fresh dumps after a BIOS update.
+- `scripts/x2apic_to_lapic.py`: builds `APIC-legacy.aml` from the firmware MADT, and prints the `TableLength` that the `ACPI > Delete` rule needs (`--config` checks it).
+- `scripts/sanitize_config.py`: what produced `EFI/OC/config.plist` from the live one. It replaces the identity in `PlatformInfo`, then searches the whole result for the real values, for UUIDs, MAC addresses and serial numbers, and writes nothing if it finds one.
+- `tests/run.sh`: host tests for the config and the four scripts (python3 only).
 
 ## Credits
 

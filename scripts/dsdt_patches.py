@@ -4,10 +4,13 @@
 Used with ACPICA 20160930 acpiexec (the ACPICA version inside macOS AppleACPIPlatform) to check
 that the DSDT loads before a patch goes onto the USB stick.
 
-  python3 scripts/dsdt_patches.py DSDT.aml DSDT-patched.aml
+  python3 scripts/dsdt_patches.py DSDT.aml DSDT-patched.aml [folder with the dumped SSDTs]
+It applies the seven DSDT entries (the scope and method patches and the _PTS rename); with the folder it
+also checks that each of the four SSDT finds occurs exactly once in all the SSDTs together.
 Patches are (comment, find hex, replace hex); each find must occur exactly once.
 The entries in EFI/OC/config.plist come from opencore_entries() below.
 """
+import os
 import sys
 
 PATCHES = [
@@ -79,9 +82,12 @@ def opencore_entries():
              "TableSignature": sig} for patches, sig in tables for c, f, r in patches]
 
 
-def main():
-    d = bytearray(open(sys.argv[1], "rb").read())
-    for comment, f, r in PATCHES:
+def apply_dsdt(d: bytearray, patches) -> list[str]:
+    """Apply the patches to the DSDT in d, each find exactly once; return one note per patch."""
+    if d[:4] != b"DSDT":
+        raise SystemExit("not a DSDT (no DSDT signature)")
+    notes = []
+    for comment, f, r in patches:
         fb, rb = bytes.fromhex(f), bytes.fromhex(r)
         assert len(fb) == len(rb), comment
         n = d.count(fb)
@@ -89,11 +95,46 @@ def main():
             raise SystemExit(f"{comment}: find occurs {n} times")
         i = d.find(fb)
         d[i:i + len(fb)] = rb
-        print(f"{comment}: patched at {i:#x}")
+        notes.append(f"{comment}: patched at {i:#x}")
     d[9] = 0
     d[9] = (-sum(d)) & 0xFF
-    open(sys.argv[2], "wb").write(d)
+    return notes
+
+
+def check_ssdts(tables: dict[str, bytes]) -> list[str]:
+    """Each SSDT patch find must occur exactly once in all the firmware SSDTs together."""
+    if not tables:
+        raise SystemExit("no SSDT files to check")
+    notes = []
+    for comment, f, _ in SSDT_PATCHES:
+        fb = bytes.fromhex(f)
+        hits = [name for name, t in tables.items() for _ in range(t.count(fb))]
+        if len(hits) != 1:
+            raise SystemExit(f"{comment}: find occurs {len(hits)} times in the SSDTs")
+        notes.append(f"{comment}: found in {hits[0]}")
+    return notes
+
+
+def main(dsdt_path, out_path, ssdt_dir=None):
+    with open(dsdt_path, "rb") as f:
+        d = bytearray(f.read())
+    # The 6 scope/method patches and the _PTS rename, as config.plist applies them to the DSDT.
+    notes = apply_dsdt(d, PATCHES + FIXSHUTDOWN_PATCHES)
+    if ssdt_dir:
+        tables = {}
+        for name in sorted(os.listdir(ssdt_dir)):
+            if name.lower().endswith((".aml", ".dat")):
+                with open(os.path.join(ssdt_dir, name), "rb") as f:
+                    tables[name] = f.read()
+        notes += check_ssdts(tables)
+    else:
+        notes.append("SSDT patches not checked (no SSDT folder given)")
+    with open(out_path, "wb") as f:
+        f.write(d)
+    print("\n".join(notes))
 
 
 if __name__ == "__main__":
-    main()
+    if len(sys.argv) not in (3, 4):
+        sys.exit("usage: dsdt_patches.py DSDT.aml DSDT-patched.aml [folder with the dumped SSDTs]")
+    main(*sys.argv[1:])

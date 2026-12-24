@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- HOW-IT-WORKS: `MANIFEST.txt` is from 2026-11-12, not 2026-10-17, and the kext to check at a macOS update is WTLWirelessNative (it was MtkWlanNative before 2026-11-10). `tests/test_docs.py` compares both with the manifest and the config.
 - HOW-IT-WORKS: a "Test boots" section for `slto_us`, with what the 2 s in a rendezvous panic means and how to use the arg for one test boot. Read from the XNU source, not run on hardware.
 - HOW-IT-WORKS: what to check when a Legion has a dead keyboard in Recovery (`_UPC` returning `GUPC (Zero, 0xFF)`), marked as a lead.
 - HOW-IT-WORKS: what CpuTscSync does about `IA32_TSC_ADJUST` and the "Non-monotonic time" panic, and a note to keep it when the kext list is cut down.
